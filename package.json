@@ -1,0 +1,67 @@
+{
+  "name": "react-vite-tailwind",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "electron:dev": "vite --host 127.0.0.1",
+    "dist:win": "npm run build && electron-builder --win nsis",
+    "dist:portable": "npm run build && electron-builder --win portable",
+    "mobile:sync": "npm run build && cap sync android",
+    "mobile:android": "cap open android",
+    "mobile:add-android": "cap add android"
+  },
+  "dependencies": {
+    "clsx": "2.1.1",
+    "react": "19.2.6",
+    "react-dom": "19.2.6",
+    "tailwind-merge": "3.4.0",
+    "@capacitor/core": "^7.4.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "4.1.17",
+    "@types/node": "22.19.17",
+    "@types/react": "19.2.7",
+    "@types/react-dom": "19.2.3",
+    "@vitejs/plugin-react": "5.1.1",
+    "tailwindcss": "4.1.17",
+    "typescript": "5.9.3",
+    "vite": "7.3.7",
+    "vite-plugin-singlefile": "2.3.0",
+    "electron": "^40.0.0",
+    "electron-builder": "^26.0.12",
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/android": "^7.4.3"
+  },
+  "main": "electron-main.cjs",
+  "build": {
+    "appId": "com.parham.blockworld",
+    "productName": "BLOCK WORLD",
+    "directories": {
+      "output": "release"
+    },
+    "files": [
+      "dist/**/*",
+      "electron-main.cjs",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "artifactName": "BLOCK-WORLD-${version}-${arch}.${ext}",
+      "icon": "assets/block-world.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "assets/block-world.ico",
+      "uninstallerIcon": "assets/block-world.ico",
+      "uninstallDisplayName": "BLOCK WORLD"
+    }
+  }
+}
