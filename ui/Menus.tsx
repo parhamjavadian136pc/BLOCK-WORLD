@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { Settings, Snapshot } from "../game/engine";
 import { sfx } from "../game/audio";
 
@@ -7,7 +7,7 @@ const click = () => {
   sfx.click();
 };
 
-export function Btn({ children, onClick, disabled, variant }: { children: React.ReactNode; onClick: () => void; disabled?: boolean; variant?: "danger" | "green" }) {
+export function Btn({ children, onClick, disabled, variant }: { children: ReactNode; onClick: () => void; disabled?: boolean; variant?: "danger" | "green" }) {
   return (
     <button
       className={"mc-btn " + (variant ? "mc-" + variant : "")}
