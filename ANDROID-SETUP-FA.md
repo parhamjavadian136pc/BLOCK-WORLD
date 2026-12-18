@@ -1,24 +1,30 @@
-# آماده‌سازی نسخه اندروید BLOCK WORLD
+# ساخت نسخه اندروید BLOCK WORLD
 
-این پروژه برای بسته‌بندی با Capacitor آماده شده است؛ هنوز APK ساخته نشده است.
+پروژه با Capacitor بسته‌بندی می‌شود و کد بازی در ریشه مخزن و پوشه‌های `game` و `ui` قرار دارد.
 
-## پیش‌نیازها روی کامپیوتر
-- Node.js نسخه LTS
-- Android Studio و Android SDK
-- اتصال اینترنت برای دریافت وابستگی‌ها
+## ساخت APK از GitHub
 
-## دستورها (در پوشه‌ای که package.json قرار دارد)
+1. وارد زبانه **Actions** مخزن شوید.
+2. اجرای موفق **Build BLOCK WORLD Android APK** را باز کنید.
+3. از بخش **Artifacts** فایل `BLOCK-WORLD-Android-APK` را دریافت و از ZIP خارج کنید.
+4. فایل `app-debug.apk` را روی گوشی نصب کنید.
+
+## ساخت محلی
+
+پیش‌نیازها: Node.js 22، Java 21، Android SDK و Android Studio.
 
 ```bash
-npm install
+npm ci
+npm run typecheck
 npm run mobile:add-android
 npm run mobile:sync
 npm run mobile:android
 ```
 
-در Android Studio پروژه Android باز می‌شود. برای ساخت APK آزمایشی از منوی **Build > Build Bundle(s) / APK(s) > Build APK(s)** استفاده کنید.
+برای ساخت APK آزمایشی در Android Studio از **Build > Build Bundle(s) / APK(s) > Build APK(s)** استفاده کنید.
 
-## نکته‌های مهم
-- کنترل‌های لمسی اولیه در `src/App.tsx` وجود دارند؛ باید روی گوشی واقعی آزمایش شوند.
-- برای افقی‌کردن اجباری صفحه، بعد از ساخته‌شدن پوشه `android`، در فایل `android/app/src/main/AndroidManifest.xml` ویژگی `android:screenOrientation="landscape"` را به تگ Activity اصلی اضافه کنید.
-- قبل از انتشار عمومی، عملکرد لمس، ذخیره بازی، چیدمان منو و اندازه صفحه را آزمایش کنید.
+## نکته‌های آزمایش
+
+- جهت نمایش نسخه موبایل در فرایند GitHub Actions روی افقی تنظیم می‌شود.
+- کنترل‌های لمسی در `App.tsx` و رابط کاربری در `ui/Hud.tsx` و `ui/Inventory.tsx` قرار دارند.
+- پس از هر تغییر، بازی را روی گوشی واقعی از نظر حرکت، پرش، شکستن و گذاشتن بلوک، کوله‌پشتی و ذخیره جهان بررسی کنید.
