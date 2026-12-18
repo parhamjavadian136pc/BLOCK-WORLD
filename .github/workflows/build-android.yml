@@ -58,6 +58,19 @@ jobs:
       - name: Sync Android project
         run: npm run mobile:sync
 
+      - name: Apply BLOCK WORLD launcher icon
+        run: |
+          base64 --decode assets/blockworld-icon.webp.b64 > /tmp/blockworld-icon.webp
+          for dir in android/app/src/main/res/mipmap-*; do
+            [ -d "$dir" ] || continue
+            rm -f "$dir/ic_launcher.png" "$dir/ic_launcher.webp" "$dir/ic_launcher.jpg"
+            rm -f "$dir/ic_launcher_round.png" "$dir/ic_launcher_round.webp" "$dir/ic_launcher_round.jpg"
+            rm -f "$dir/ic_launcher.xml" "$dir/ic_launcher_round.xml"
+          done
+          mkdir -p android/app/src/main/res/mipmap-xxxhdpi
+          cp /tmp/blockworld-icon.webp android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp
+          cp /tmp/blockworld-icon.webp android/app/src/main/res/mipmap-xxxhdpi/ic_launcher_round.webp
+
       - name: Build debug APK
         working-directory: android
         run: |
