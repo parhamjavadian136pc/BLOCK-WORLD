@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type PointerEvent } from "react";
 import { DEFAULT_SETTINGS, Game, type Settings, type Snapshot } from "./game/engine";
 import { Hud } from "./ui/Hud";
 import { Inventory } from "./ui/Inventory";
@@ -69,7 +69,7 @@ export default function App() {
     if (down) g.keys.add(code);
     else g.keys.delete(code);
   };
-  const updateAim = (e: React.PointerEvent<HTMLCanvasElement>) => {
+  const updateAim = (e: PointerEvent<HTMLCanvasElement>) => {
     const g = gameRef.current;
     if (!g || e.pointerType === "mouse") return;
     const rect = e.currentTarget.getBoundingClientRect();
