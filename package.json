@@ -13,7 +13,8 @@
     "mobile:sync": "npm run build && cap sync android",
     "mobile:android": "cap open android",
     "mobile:add-android": "cap add android",
-    "make:win-icon": "python scripts/make_windows_icon.py"
+    "make:win-icon": "python scripts/make_windows_icon.py",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "clsx": "2.1.1",
