@@ -69,40 +69,83 @@ export default function App() {
     if (down) g.keys.add(code);
     else g.keys.delete(code);
   };
+  const updateAim = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    const g = gameRef.current;
+    if (!g || e.pointerType === "mouse") return;
+    const rect = e.currentTarget.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    g.mouse.x = ((e.clientX - rect.left) / rect.width) * g.w;
+    g.mouse.y = ((e.clientY - rect.top) / rect.height) * g.h;
+    g.mouse.inside = true;
+  };
+
   const touchAction = (button: "left" | "right", down: boolean) => {
     const g = gameRef.current;
     if (!g || mode !== "play") return;
-    g.mouse.x = g.w * 0.5;
-    g.mouse.y = g.h * 0.48;
-    g.mouse.inside = true;
+    // Keep the last tapped world position. Tap a block to aim, then hold an action button.
     g.mouse[button] = down;
   };
+
+  const openInventory = () => {
+    gameRef.current?.toggleInventory();
+    refresh();
+  };
+  const pauseGame = () => {
+    gameRef.current?.pause();
+    refresh();
+  };
+  const selectHotbarSlot = (index: number) => {
+    const g = gameRef.current;
+    if (!g || g.mode !== "play") return;
+    g.sel = index;
+    refresh();
+  };
+  const closeInventory = () => {
+    gameRef.current?.closeInventory();
+    refresh();
+  };
   const touchButtonStyle: CSSProperties = {
-    width: 54, height: 54, borderRadius: 14, border: "2px solid #d6d3d1",
-    background: "rgba(20, 25, 32, .78)", color: "white", fontWeight: 800,
-    fontSize: 13, touchAction: "none", userSelect: "none", WebkitUserSelect: "none"
+    width: 62, height: 58, borderRadius: 14, border: "2px solid #d6d3d1",
+    background: "rgba(20, 25, 32, .86)", color: "white", fontWeight: 800,
+    fontSize: 13, touchAction: "none", userSelect: "none", WebkitUserSelect: "none",
+    WebkitTapHighlightColor: "transparent"
   };
 
   return (
     <div className="game-root fixed inset-0 overflow-hidden bg-black">
-      <canvas ref={canvasRef} className="block h-full w-full" style={{ imageRendering: "pixelated", cursor: mode === "play" ? "crosshair" : "default" }} />
+      <canvas
+        ref={canvasRef}
+        className="block h-full w-full"
+        style={{ imageRendering: "pixelated", cursor: mode === "play" ? "crosshair" : "default", touchAction: "none" }}
+        onPointerDown={(e) => { if (e.pointerType !== "mouse") { e.preventDefault(); updateAim(e); } }}
+        onPointerMove={updateAim}
+        onContextMenu={(e) => e.preventDefault()}
+      />
 
       {snap && game && mode === "play" && (
         <div className="mobile-controls" style={{ position: "absolute", inset: 0, pointerEvents: "none", display: "flex", justifyContent: "space-between", alignItems: "flex-end", padding: "18px", zIndex: 30 }}>
           <div style={{ display: "flex", gap: 8, pointerEvents: "auto" }}>
-            <button style={touchButtonStyle} onPointerDown={e => { e.preventDefault(); holdKey("KeyA", true); }} onPointerUp={() => holdKey("KeyA", false)} onPointerCancel={() => holdKey("KeyA", false)} onPointerLeave={() => holdKey("KeyA", false)}>◀</button>
-            <button style={touchButtonStyle} onPointerDown={e => { e.preventDefault(); holdKey("KeyD", true); }} onPointerUp={() => holdKey("KeyD", false)} onPointerCancel={() => holdKey("KeyD", false)} onPointerLeave={() => holdKey("KeyD", false)}>▶</button>
+            <button style={touchButtonStyle} onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); holdKey("KeyA", true); }} onPointerUp={() => holdKey("KeyA", false)} onPointerCancel={() => holdKey("KeyA", false)} onLostPointerCapture={() => holdKey("KeyA", false)}>◀</button>
+            <button style={touchButtonStyle} onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); holdKey("KeyD", true); }} onPointerUp={() => holdKey("KeyD", false)} onPointerCancel={() => holdKey("KeyD", false)} onLostPointerCapture={() => holdKey("KeyD", false)}>▶</button>
           </div>
           <div style={{ display: "flex", gap: 8, pointerEvents: "auto", alignItems: "flex-end" }}>
-            <button style={touchButtonStyle} onPointerDown={e => { e.preventDefault(); touchAction("left", true); }} onPointerUp={() => touchAction("left", false)} onPointerCancel={() => touchAction("left", false)} onPointerLeave={() => touchAction("left", false)}>شکستن</button>
-            <button style={touchButtonStyle} onPointerDown={e => { e.preventDefault(); touchAction("right", true); }} onPointerUp={() => touchAction("right", false)} onPointerCancel={() => touchAction("right", false)} onPointerLeave={() => touchAction("right", false)}>ساختن</button>
-            <button style={touchButtonStyle} onPointerDown={e => { e.preventDefault(); holdKey("Space", true); }} onPointerUp={() => holdKey("Space", false)} onPointerCancel={() => holdKey("Space", false)} onPointerLeave={() => holdKey("Space", false)}>پرش</button>
+            <button style={touchButtonStyle} onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); touchAction("left", true); }} onPointerUp={() => touchAction("left", false)} onPointerCancel={() => touchAction("left", false)} onLostPointerCapture={() => touchAction("left", false)}>شکستن</button>
+            <button style={touchButtonStyle} onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); touchAction("right", true); }} onPointerUp={() => touchAction("right", false)} onPointerCancel={() => touchAction("right", false)} onLostPointerCapture={() => touchAction("right", false)}>گذاشتن</button>
+            <button style={touchButtonStyle} onPointerDown={e => { e.preventDefault(); e.currentTarget.setPointerCapture(e.pointerId); holdKey("Space", true); }} onPointerUp={() => holdKey("Space", false)} onPointerCancel={() => holdKey("Space", false)} onLostPointerCapture={() => holdKey("Space", false)}>پرش</button>
           </div>
         </div>
       )}
       {snap && game && (
         <>
-          {inGame && (mode === "play" || mode === "inventory" || mode === "paused") && <Hud snap={snap} settings={settings} />}
+          {inGame && (mode === "play" || mode === "inventory" || mode === "paused") && (
+            <Hud
+              snap={snap}
+              settings={settings}
+              onSelectSlot={selectHotbarSlot}
+              onOpenInventory={openInventory}
+              onPause={pauseGame}
+            />
+          )}
 
           {mode === "menu" && (
             <MainMenu
@@ -119,7 +162,7 @@ export default function App() {
             />
           )}
 
-          {mode === "inventory" && <Inventory game={game} snap={snap} refresh={refresh} />}
+          {mode === "inventory" && <Inventory game={game} snap={snap} refresh={refresh} onClose={closeInventory} />}
 
           {mode === "paused" && (
             <PauseMenu
