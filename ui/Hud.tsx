@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { ITEMS } from "../game/data";
 import type { Settings, Snapshot } from "../game/engine";
 import { Bubble, Drumstick, Heart, ItemIcon } from "./Pixel";
@@ -14,7 +14,7 @@ export function Slot({
 }: {
   slot: { id: number; n: number } | null;
   selected?: boolean;
-  onClick?: (e: React.MouseEvent) => void;
+  onClick?: (e: MouseEvent) => void;
   onContext?: (e: React.MouseEvent) => void;
   size?: number;
   index?: number;
