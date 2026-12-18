@@ -8,11 +8,12 @@
     "build": "vite build",
     "preview": "vite preview",
     "electron:dev": "vite --host 127.0.0.1",
-    "dist:win": "npm run build && electron-builder --win nsis",
-    "dist:portable": "npm run build && electron-builder --win portable",
+    "dist:win": "npm run make:win-icon && npm run build && electron-builder --win nsis",
+    "dist:portable": "npm run make:win-icon && npm run build && electron-builder --win portable",
     "mobile:sync": "npm run build && cap sync android",
     "mobile:android": "cap open android",
-    "mobile:add-android": "cap add android"
+    "mobile:add-android": "cap add android",
+    "make:win-icon": "python scripts/make_windows_icon.py"
   },
   "dependencies": {
     "clsx": "2.1.1",
@@ -46,7 +47,8 @@
     "files": [
       "dist/**/*",
       "electron-main.cjs",
-      "package.json"
+      "package.json",
+      "assets/**/*"
     ],
     "win": {
       "target": [
