@@ -28,10 +28,12 @@ const CONTROLS: [string, string][] = [
   ["SPACE", "Jump / swim up"],
   ["Left mouse", "Mine blocks · attack"],
   ["Right mouse", "Place block · eat"],
-  ["1 – 9 / Wheel", "Select hotbar slot"],
-  ["E", "Inventory & crafting"],
-  ["Q", "Drop item (Shift: stack)"],
-  ["ESC", "Pause"],
+  ["Touch screen", "Tap a block to aim"],
+  ["Touch buttons", "Hold to move, jump, break or place"],
+  ["Hotbar", "Tap a slot to select an item"],
+  ["Bag / Pause", "Use the buttons on the game HUD"],
+  ["1 – 9 / Wheel", "Select hotbar slot on computer"],
+  ["E / ESC", "Inventory / pause on computer"],
 ];
 
 export function Controls() {
