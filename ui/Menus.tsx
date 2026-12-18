@@ -66,7 +66,7 @@ export function MainMenu({
   const [seed, setSeed] = useState("");
   const [help, setHelp] = useState(false);
   return (
-    <div className="absolute inset-0 flex flex-col items-center justify-center bg-gradient-to-b from-black/50 via-black/10 to-black/60 p-4">
+    <div className="main-menu absolute inset-0 flex flex-col items-center justify-center overflow-y-auto bg-gradient-to-b from-black/50 via-black/10 to-black/60 p-4">
       <h1 className="title mb-1 text-center">
         <span className="block sm:inline">
           {"BLOCK".split("").map((c, i) => (
@@ -84,11 +84,11 @@ export function MainMenu({
           ))}
         </span>
       </h1>
-      <p className="mb-6 text-center text-sm font-bold tracking-[0.3em] text-sky-100" style={{ textShadow: "2px 2px 0 #000" }}>
+      <p className="menu-subtitle mb-6 text-center text-sm font-bold tracking-[0.3em] text-sky-100" style={{ textShadow: "2px 2px 0 #000" }}>
         MINE · CRAFT · SURVIVE
       </p>
       {!help ? (
-        <div className="flex w-72 flex-col gap-3">
+        <div className="menu-buttons flex w-72 flex-col gap-3">
           <Btn variant="green" onClick={onContinue} disabled={!snap.hasSave}>
             Continue
           </Btn>
@@ -104,7 +104,7 @@ export function MainMenu({
           <Btn onClick={() => setHelp(true)}>How to Play</Btn>
         </div>
       ) : (
-        <div className="panel w-[min(92vw,420px)] p-5">
+        <div className="panel max-h-[90dvh] w-[min(92vw,420px)] overflow-y-auto p-5">
           <h2 className="panel-title mb-3">Controls</h2>
           <Controls />
           <p className="mt-3 text-xs text-slate-300">
