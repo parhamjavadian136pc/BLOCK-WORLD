@@ -38,6 +38,20 @@ jobs:
       - name: Add Android platform
         run: npm run mobile:add-android
 
+      - name: Lock the Android app to landscape
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          manifest = Path("android/app/src/main/AndroidManifest.xml")
+          source = manifest.read_text(encoding="utf-8")
+          if "android:screenOrientation=" not in source:
+              marker = "android:configChanges="
+              if marker not in source:
+                  raise SystemExit("Could not find the MainActivity configChanges attribute in AndroidManifest.xml")
+              source = source.replace(marker, 'android:screenOrientation="landscape" android:configChanges=', 1)
+              manifest.write_text(source, encoding="utf-8")
+          PY
+
       - name: Sync Android project
         run: npm run mobile:sync
 
