@@ -290,10 +290,16 @@ export class Game {
       this.mouse.left = this.mouse.right = false;
     });
     on("mousemove", (e) => {
+      // Ignore movement over HUD buttons so they do not steal the selected touch aim point.
+      if (e.target !== this.canvas) {
+        this.mouse.inside = false;
+        return;
+      }
       const r = this.canvas.getBoundingClientRect();
+      if (!r.width || !r.height) return;
       this.mouse.x = ((e.clientX - r.left) / r.width) * this.w;
       this.mouse.y = ((e.clientY - r.top) / r.height) * this.h;
-      this.mouse.inside = e.target === this.canvas;
+      this.mouse.inside = true;
     });
     on("mouseup", (e) => {
       if (e.button === 0) this.mouse.left = false;
