@@ -394,7 +394,7 @@ export class Game {
     this.resetPlayer();
     this.mode = "play";
     this.mouse.left = this.mouse.right = false;
-    this.toast("Hold LEFT CLICK on a tree trunk to collect wood. Press E to craft!");
+    this.toast("Tap a block to aim, then hold Break. Select a block and hold Place. Open your inventory to craft!");
     this.save();
   }
 
