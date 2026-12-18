@@ -23,7 +23,7 @@ export function Slot({
   return (
     <div
       className={"slot" + (selected ? " slot-sel" : "")}
-      style={{ width: size, height: size }}
+      style={{ width: size, height: size, touchAction: "manipulation", WebkitTapHighlightColor: "transparent" }}
       onClick={onClick}
       onContextMenu={(e) => {
         e.preventDefault();
@@ -43,7 +43,19 @@ export function Slot({
   );
 }
 
-export function Hud({ snap, settings }: { snap: Snapshot; settings: Settings }) {
+export function Hud({
+  snap,
+  settings,
+  onSelectSlot,
+  onOpenInventory,
+  onPause,
+}: {
+  snap: Snapshot;
+  settings: Settings;
+  onSelectSlot: (index: number) => void;
+  onOpenInventory: () => void;
+  onPause: () => void;
+}) {
   const [showName, setShowName] = useState(false);
   const selItem = snap.inv[snap.sel];
   useEffect(() => {
@@ -80,7 +92,7 @@ export function Hud({ snap, settings }: { snap: Snapshot; settings: Settings }) 
       <div className="hud-panel absolute right-3 top-3 px-3 py-2 text-xs leading-5 text-slate-200">
         <div>Mined: {snap.stats.mined}</div>
         <div>Slain: {snap.stats.kills}</div>
-        <div className="mt-1 text-slate-400">E inventory · ESC pause</div>
+        <div className="mt-1 text-slate-400">Touch: tap a block to aim</div>
       </div>
 
       {toast && (
@@ -88,6 +100,11 @@ export function Hud({ snap, settings }: { snap: Snapshot; settings: Settings }) 
           {toast.text}
         </div>
       )}
+
+      <div className="pointer-events-auto absolute right-3 top-24 flex gap-2">
+        <button className="mc-btn mc-green px-3 py-2 text-xs" style={{ minHeight: 44, touchAction: "manipulation" }} onClick={onOpenInventory}>کوله‌پشتی</button>
+        <button className="mc-btn px-3 py-2 text-xs" style={{ minHeight: 44, touchAction: "manipulation" }} onClick={onPause}>مکث</button>
+      </div>
 
       {/* bottom bar */}
       <div className="absolute bottom-3 left-1/2 flex -translate-x-1/2 flex-col items-center gap-1">
@@ -113,9 +130,9 @@ export function Hud({ snap, settings }: { snap: Snapshot; settings: Settings }) 
             <Bubble key={i} />
           ))}
         </div>
-        <div className="hotbar flex gap-1 p-1">
+        <div className="hotbar pointer-events-auto flex gap-1 p-1">
           {snap.inv.slice(0, 9).map((s, i) => (
-            <Slot key={i} slot={s} selected={i === snap.sel} index={i} />
+            <Slot key={i} slot={s} selected={i === snap.sel} index={i} onClick={() => onSelectSlot(i)} />
           ))}
         </div>
       </div>
