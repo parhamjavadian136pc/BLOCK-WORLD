@@ -275,3 +275,34 @@ button, input {
 .craft-list::-webkit-scrollbar-track {
   background: #1a1b22;
 }
+
+@media (pointer: fine) {
+  .mobile-controls {
+    display: none !important;
+  }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .main-menu {
+    justify-content: flex-start;
+    padding-top: 8px;
+    padding-bottom: 24px;
+  }
+  .main-menu .title {
+    font-size: clamp(2rem, 7vw, 3.2rem);
+  }
+  .main-menu .menu-subtitle {
+    margin-bottom: 8px;
+    font-size: 0.7rem;
+  }
+  .main-menu .menu-buttons {
+    width: min(280px, 44vw);
+    gap: 6px;
+  }
+  .main-menu .mc-btn {
+    min-height: 36px;
+    padding: 0.35rem 0.8rem;
+  }
+  .main-menu .seed-input {
+    padding: 0.25rem 0.5rem;
+  }
+}
