@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type MouseEvent } from "react";
 import { INV_SIZE, ITEMS, RECIPES } from "../game/data";
 import type { Game, Snapshot } from "../game/engine";
 import { ItemIcon } from "./Pixel";
@@ -30,7 +30,7 @@ export function Inventory({
     if (s) counts[s.id] = (counts[s.id] || 0) + s.n;
   });
 
-  const click = (i: number, e: React.MouseEvent, right: boolean) => {
+  const click = (i: number, e: MouseEvent, right: boolean) => {
     if (e.shiftKey && !right) game.quickMove(i);
     else game.clickSlot(i, right);
     refresh();
