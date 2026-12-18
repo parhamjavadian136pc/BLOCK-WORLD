@@ -35,6 +35,9 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      - name: Typecheck TypeScript
+        run: npm run typecheck
+
       - name: Build Windows installer
         run: npm run dist:win
 
