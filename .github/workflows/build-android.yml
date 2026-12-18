@@ -5,9 +5,6 @@ on:
   push:
     branches:
       - main
-    paths:
-      - "**"
-      - ".github/workflows/build-android.yml"
 
 permissions:
   contents: read
