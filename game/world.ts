@@ -1,5 +1,5 @@
-import { B, H, SOLID, W, WATER_LEVEL } from "./data";
-import { Perlin, hashStr, mulberry32 } from "./noise";
+import { B, H, SOLID, W, WATER_LEVEL } from "./data.ts";
+import { Perlin, hashStr, mulberry32 } from "./noise.ts";
 
 export class World {
   tiles = new Uint8Array(W * H);
