@@ -1351,10 +1351,7 @@ export class Game {
   }
 
   private trySpawn(night: boolean) {
-    if (!night) {
-      this.trySpawnAnimal();
-      return;
-    }
+    if (!night) this.trySpawnAnimal();
     const p = this.player;
     const w = this.world;
     const surfaceCap = night ? 7 : 0;
@@ -1407,8 +1404,8 @@ export class Game {
 
   private spawnMob(kind: "zombie" | "slime" | "cow" | "sheep" | "chicken", x: number, y: number) {
     const z = kind === "zombie";
-    const animal = isAnimalKind(kind);
-    const body = animal ? getAnimalBody(kind) : null;
+    const body = isAnimalKind(kind) ? getAnimalBody(kind) : null;
+    const animal = body !== null;
     const hp = z ? 14 : animal ? 1 : 10;
     const w = z ? 0.6 : body?.w ?? 0.9;
     const h = z ? 1.8 : body?.h ?? 0.9;
