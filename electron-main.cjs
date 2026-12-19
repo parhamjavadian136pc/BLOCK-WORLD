@@ -1,9 +1,15 @@
 const { app, BrowserWindow } = require('electron');
 const path = require('node:path');
+const fs = require('node:fs');
 
-// Keep the original Windows save folder so the version-two desktop build
-// can continue using worlds created by the previous BLOCK WORLD release.
-app.setPath('userData', path.join(app.getPath('appData'), 'BLOCK WORLD'));
+// Reuse whichever user-data folder the previous desktop build created.
+const appDataDirectory = app.getPath('appData');
+const previousDataFolders = [
+  path.join(appDataDirectory, 'BLOCK WORLD'),
+  path.join(appDataDirectory, 'react-vite-tailwind'),
+];
+const existingDataFolder = previousDataFolders.find((folder) => fs.existsSync(folder));
+app.setPath('userData', existingDataFolder || previousDataFolders[0]);
 
 function createWindow() {
   const win = new BrowserWindow({
