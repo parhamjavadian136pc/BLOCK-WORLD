@@ -3,6 +3,14 @@ import { ITEMS } from "../game/data";
 import type { Settings, Snapshot } from "../game/engine";
 import { Bubble, Drumstick, Heart, ItemIcon } from "./Pixel";
 
+const QUESTS = [
+  { title: "First Miner", objective: "Mine 10 blocks", stat: "mined", goal: 10 },
+  { title: "Builder", objective: "Place 8 blocks", stat: "placed", goal: 8 },
+  { title: "Craftsman", objective: "Craft 3 items", stat: "crafted", goal: 3 },
+  { title: "Monster Hunter", objective: "Defeat 3 monsters", stat: "kills", goal: 3 },
+  { title: "Master Miner", objective: "Mine 30 blocks in total", stat: "mined", goal: 30 },
+] as const;
+
 export function Slot({
   slot,
   selected,
@@ -79,6 +87,11 @@ export function Hud({
   const night = snap.daylight < 0.4;
   const isDusk = snap.daylight >= 0.4 && snap.daylight < 0.85;
 
+  const questIndex = QUESTS.findIndex((q) => snap.stats[q.stat] < q.goal);
+  const quest = questIndex >= 0 ? QUESTS[questIndex] : null;
+  const questProgress = quest ? Math.min(snap.stats[quest.stat], quest.goal) : 0;
+  const questPercent = quest ? (questProgress / quest.goal) * 100 : 100;
+
   return (
     <div className="pointer-events-none fixed inset-0 select-none">
       {/* info */}
@@ -89,10 +102,27 @@ export function Hud({
         <div className="text-slate-200">{snap.altitude >= 0 ? `Altitude +${snap.altitude}` : `Depth ${-snap.altitude}`}</div>
         {settings.showFps && <div className="text-emerald-300">{snap.fps} FPS</div>}
       </div>
-      <div className="hud-panel absolute right-3 top-3 px-3 py-2 text-xs leading-5 text-slate-200">
+      <div className="hud-panel absolute right-3 top-3 w-44 max-w-[42vw] px-3 py-2 text-xs leading-5 text-slate-200">
         <div>Mined: {snap.stats.mined}</div>
         <div>Slain: {snap.stats.kills}</div>
-        <div className="mt-1 text-slate-400">Touch: tap a block to aim</div>
+        <div className="mt-2 border-t border-white/20 pt-2">
+          {quest ? (
+            <>
+              <div className="flex items-center justify-between gap-2 font-bold text-amber-200">
+                <span>QUEST {questIndex + 1}/{QUESTS.length}</span>
+                <span>{questProgress}/{quest.goal}</span>
+              </div>
+              <div className="mt-1 h-2 overflow-hidden rounded bg-black/50">
+                <div className="h-full rounded bg-emerald-400 transition-all duration-200" style={{ width: `${questPercent}%` }} />
+              </div>
+              <div className="mt-1 font-bold text-white">{quest.title}</div>
+              <div className="text-slate-300">{quest.objective}</div>
+            </>
+          ) : (
+            <div className="font-bold text-emerald-300">ALL MISSIONS COMPLETE!</div>
+          )}
+        </div>
+        <div className="mt-1 text-[10px] leading-4 text-slate-400">Touch: tap a block to aim</div>
       </div>
 
       {toast && (
@@ -101,7 +131,7 @@ export function Hud({
         </div>
       )}
 
-      <div className="pointer-events-auto absolute right-3 top-24 flex gap-2">
+      <div className="pointer-events-auto absolute right-3 top-32 flex gap-2">
         <button className="mc-btn mc-green px-3 py-2 text-xs" style={{ minHeight: 44, touchAction: "manipulation" }} onClick={onOpenInventory}>کوله‌پشتی</button>
         <button className="mc-btn px-3 py-2 text-xs" style={{ minHeight: 44, touchAction: "manipulation" }} onClick={onPause}>مکث</button>
       </div>
