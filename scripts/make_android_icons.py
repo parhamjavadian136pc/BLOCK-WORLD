@@ -22,8 +22,8 @@ for density, size in (("mdpi", 48), ("hdpi", 72), ("xhdpi", 96), ("xxhdpi", 144)
 # Adaptive icon foreground: leave a generous safe margin so the logo remains visible
 # when launchers apply circular, squircle, or other masks.
 foreground = Image.new("RGBA", (432, 432), (0, 0, 0, 0))
-safe = art.resize((318, 318), resampling)
-foreground.alpha_composite(safe, ((432 - 318) // 2, (432 - 318) // 2))
+safe = art.resize((280, 280), resampling)
+foreground.alpha_composite(safe, ((432 - 280) // 2, (432 - 280) // 2))
 drawable = RES / "drawable-nodpi"
 drawable.mkdir(parents=True, exist_ok=True)
 foreground.save(drawable / "ic_launcher_foreground.png", optimize=True)

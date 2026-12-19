@@ -83,9 +83,12 @@ export function MainMenu({
             </span>
           ))}
         </span>
+        <span className="block sm:ml-3 sm:inline-block sm:align-middle" style={{ fontSize: "clamp(0.85rem, 2vw, 1.15rem)", letterSpacing: "0.12em", color: "#ffe08a", textShadow: "2px 2px 0 #000" }}>
+          نسخه دوم
+        </span>
       </h1>
       <p className="menu-subtitle mb-6 text-center text-sm font-bold tracking-[0.3em] text-sky-100" style={{ textShadow: "2px 2px 0 #000" }}>
-        MINE · CRAFT · SURVIVE · VERSION 2
+        MINE · CRAFT · SURVIVE
       </p>
       {!help ? (
         <div className="menu-buttons flex w-72 flex-col gap-3">

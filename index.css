@@ -277,7 +277,8 @@ button, input {
 }
 
 @media (pointer: fine) {
-  .mobile-controls {
+  .mobile-controls,
+  .mobile-zoom-controls {
     display: none !important;
   }
 }
