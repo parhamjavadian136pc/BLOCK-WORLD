@@ -1,6 +1,7 @@
 import { B, BLOCKS, COST, H, I, INV_SIZE, ITEMS, RECIPES, SOLID, TILE, W, WATER_LEVEL, dropFor, type ArmorSlot } from "./data";
 import { canMineTier, getArmoredDamage, getSwimJumpVelocity, isDiamondOre, swapEquippedItem } from "./mechanics";
 import { isValidAdminCode } from "./admin";
+import { ANIMAL_KINDS, getAnimalBody, getAnimalFleeDirection, isAnimalKind } from "./animals";
 import { World } from "./world";
 import { atlas, blockColor, crackFrames, getIconCanvas, initSprites } from "./sprites";
 import { sfx } from "./audio";
@@ -77,7 +78,7 @@ interface Player extends Body {
   stepT: number;
 }
 interface Mob extends Body {
-  kind: "zombie" | "slime";
+  kind: "zombie" | "slime" | "cow" | "sheep" | "chicken";
   hp: number;
   maxHp: number;
   face: 1 | -1;
@@ -1196,6 +1197,18 @@ export class Game {
 
   private attackMob(m: Mob) {
     const p = this.player;
+    if (isAnimalKind(m.kind)) {
+      const away = getAnimalFleeDirection(p.x + p.w / 2 - (m.x + m.w / 2), 99);
+      m.face = away > 0 ? 1 : -1;
+      m.wdir = away;
+      m.wander = 2.2;
+      m.vx = away * 4.8;
+      if (m.onGround) m.vy = -4.8;
+      p.attackCd = 0.25;
+      p.swing = 0.35;
+      this.toast("The animal got startled and ran away!");
+      return;
+    }
     const it = this.held ? ITEMS[this.held.id] : null;
     const dmg = it?.tool ? it.tool.dmg : 2;
     const dir = m.x + m.w / 2 > p.x + p.w / 2 ? 1 : -1;
@@ -1264,6 +1277,30 @@ export class Game {
           m.groanT = 6 + Math.random() * 6;
           if (Math.abs(dx) < 14) sfx.groan();
         }
+      } else if (isAnimalKind(m.kind)) {
+        // Peaceful animals wander around grass and quickly run away from the player.
+        const fleeDir = getAnimalFleeDirection(dx);
+        m.wander -= dt;
+        if (fleeDir !== 0) {
+          m.wdir = fleeDir;
+          m.wander = Math.max(m.wander, 0.45);
+        } else if (m.wander <= 0) {
+          m.wander = 1.8 + Math.random() * 3.2;
+          m.wdir = [-1, 0, 1][Math.floor(Math.random() * 3)];
+        }
+        const dir = fleeDir !== 0 ? fleeDir : m.wdir;
+        const speed = fleeDir !== 0 ? 3.5 : 1.1;
+        if (m.hurt <= 0) m.vx += (dir * speed - m.vx) * Math.min(1, 5.5 * dt);
+        if (dir !== 0) m.face = dir > 0 ? 1 : -1;
+        if (m.hitWall && m.onGround && dir !== 0) m.vy = m.kind === "chicken" ? -5.2 : -7;
+        if (m.kind === "chicken") {
+          m.hopT -= dt;
+          if (m.onGround && (m.hopT <= 0 || fleeDir !== 0)) {
+            m.hopT = 0.9 + Math.random() * 0.8;
+            m.vy = fleeDir !== 0 ? -5.4 : -3.2;
+          }
+        }
+        if (inWater) m.vy = Math.max(m.vy - 24 * dt, -2.5);
       } else {
         // slime
         m.hopT -= dt;
@@ -1286,7 +1323,7 @@ export class Game {
       // sunlight burn
       const cxTile = Math.floor(mcx);
       const exposed = this.world.top[clamp(cxTile, 0, W - 1)] > Math.floor(m.y) && !inWater;
-      if (this.daylight > 0.55 && exposed) {
+      if (!isAnimalKind(m.kind) && this.daylight > 0.55 && exposed) {
         m.burnT += dt;
         if (m.burnT > 0.5) {
           m.burnT = 0;
@@ -1303,7 +1340,7 @@ export class Game {
 
       // contact damage
       const hb: Body = { ...m, x: m.x + 0.1, w: m.w - 0.2, y: m.y + 0.1, h: m.h - 0.2 };
-      if (m.cd <= 0 && this.overlap(p, hb) && p.invuln <= 0 && this.mode === "play") {
+      if (!isAnimalKind(m.kind) && m.cd <= 0 && this.overlap(p, hb) && p.invuln <= 0 && this.mode === "play") {
         m.cd = 1;
         const dir = pcx > mcx ? 1 : -1;
         this.hurtPlayer(m.kind === "zombie" ? 3 : 2, dir * 7, -6);
@@ -1314,6 +1351,10 @@ export class Game {
   }
 
   private trySpawn(night: boolean) {
+    if (!night) {
+      this.trySpawnAnimal();
+      return;
+    }
     const p = this.player;
     const w = this.world;
     const surfaceCap = night ? 7 : 0;
@@ -1346,15 +1387,35 @@ export class Game {
     }
   }
 
-  private spawnMob(kind: "zombie" | "slime", x: number, y: number) {
+  private trySpawnAnimal() {
+    const w = this.world;
+    const animalCount = this.mobs.filter((m) => isAnimalKind(m.kind)).length;
+    if (animalCount >= 7 || Math.random() > 0.72) return;
+    for (let tries = 0; tries < 10; tries++) {
+      const x = Math.floor(this.player.x + (Math.random() < 0.5 ? -1 : 1) * (8 + Math.random() * 15));
+      if (x < 2 || x >= W - 2) continue;
+      const groundY = w.top[x];
+      if (groundY < 2 || groundY >= H - 2) continue;
+      if (w.get(x, groundY) !== B.GRASS) continue;
+      if (w.get(x, groundY - 1) !== B.AIR || w.get(x, groundY - 2) !== B.AIR) continue;
+      if (Math.abs(x - this.player.x) < 7) continue;
+      const kind = ANIMAL_KINDS[Math.floor(Math.random() * ANIMAL_KINDS.length)];
+      this.spawnMob(kind, x + 0.5, groundY - 1);
+      return;
+    }
+  }
+
+  private spawnMob(kind: "zombie" | "slime" | "cow" | "sheep" | "chicken", x: number, y: number) {
     const z = kind === "zombie";
-    const hp = z ? 14 : 10;
-    const w = z ? 0.6 : 0.9;
-    const h = z ? 1.8 : 0.9;
+    const animal = isAnimalKind(kind);
+    const body = animal ? getAnimalBody(kind) : null;
+    const hp = z ? 14 : animal ? 1 : 10;
+    const w = z ? 0.6 : body?.w ?? 0.9;
+    const h = z ? 1.8 : body?.h ?? 0.9;
     this.mobs.push({
       kind,
       x: x - w / 2,
-      y: z ? y - 0.8 : y + 0.1,
+      y: z ? y - 0.8 : y + (animal ? 1 - h : 0.1),
       w,
       h,
       vx: 0,
@@ -1740,6 +1801,8 @@ export class Game {
           shoe: "#23233a",
           eye: "#d02020",
         });
+      } else if (isAnimalKind(m.kind)) {
+        this.drawAnimal(m, sxc, bottom, zoom);
       } else {
         const sq = clamp(-m.vy * 0.025, -0.25, 0.25);
         const bw = m.w * ts * (1 + sq);
@@ -1772,6 +1835,51 @@ export class Game {
     }
     // player
     if (this.mode !== "dead") this.drawPlayer(cx, cy);
+  }
+
+  private drawAnimal(m: Mob, centerX: number, bottom: number, zoom: number) {
+    const c = this.ctx;
+    const unit = Math.max(1, Math.round(zoom));
+    const width = m.w * this.ts;
+    const height = m.h * this.ts;
+    const left = Math.round(centerX - width / 2);
+    const top = Math.round(bottom - height);
+    const rect = (x: number, y: number, w: number, h: number, color: string) => {
+      c.fillStyle = color;
+      c.fillRect(Math.round(x), Math.round(y), Math.max(unit, Math.round(w)), Math.max(unit, Math.round(h)));
+    };
+    const right = m.face > 0;
+    const headX = right ? left + width * 0.68 : left + width * 0.08;
+    const legY = top + height * 0.72;
+
+    if (m.kind === "cow") {
+      rect(left + width * 0.12, top + height * 0.28, width * 0.68, height * 0.43, "#eee9d9");
+      rect(left + width * 0.22, top + height * 0.31, width * 0.2, height * 0.17, "#34343a");
+      rect(left + width * 0.59, top + height * 0.48, width * 0.16, height * 0.2, "#34343a");
+      for (const legX of [0.2, 0.43, 0.67]) rect(left + width * legX, legY, width * 0.11, height * 0.27, "#514238");
+      rect(headX, top + height * 0.14, width * 0.25, height * 0.34, "#e5dfce");
+      rect(headX + (right ? width * 0.15 : width * 0.02), top + height * 0.36, width * 0.13, height * 0.12, "#d58f86");
+      rect(headX + (right ? width * 0.04 : width * 0.2), top + height * 0.08, width * 0.07, height * 0.1, "#f4f0e2");
+      rect(headX + (right ? width * 0.2 : width * 0.02), top + height * 0.08, width * 0.07, height * 0.1, "#f4f0e2");
+      rect(headX + (right ? width * 0.18 : width * 0.04), top + height * 0.25, unit, unit * 1.4, "#25252a");
+    } else if (m.kind === "sheep") {
+      rect(left + width * 0.12, top + height * 0.25, width * 0.7, height * 0.48, "#f4f0df");
+      for (let i = 0; i < 5; i++) rect(left + width * (0.16 + i * 0.13), top + height * (i % 2 ? 0.19 : 0.15), width * 0.14, height * 0.16, "#fffbed");
+      for (const legX of [0.2, 0.43, 0.68]) rect(left + width * legX, legY, width * 0.1, height * 0.26, "#80664e");
+      rect(headX, top + height * 0.2, width * 0.24, height * 0.32, "#9a8271");
+      rect(headX + (right ? width * 0.16 : width * 0.03), top + height * 0.43, width * 0.12, height * 0.09, "#d9a9a0");
+      rect(headX + (right ? width * 0.18 : width * 0.04), top + height * 0.29, unit, unit, "#202027");
+    } else {
+      // Small chicken with a red comb, white body, orange beak and yellow feet.
+      rect(left + width * 0.18, top + height * 0.34, width * 0.62, height * 0.46, "#f5f3ed");
+      rect(left + width * 0.26, top + height * 0.46, width * 0.25, height * 0.19, "#d7d7d1");
+      rect(headX + (right ? width * 0.03 : width * 0.12), top + height * 0.15, width * 0.3, height * 0.3, "#fffdf6");
+      rect(headX + (right ? width * 0.18 : width * 0.02), top + height * 0.06, width * 0.1, height * 0.11, "#d94c43");
+      rect(headX + (right ? width * 0.27 : -width * 0.02), top + height * 0.3, width * 0.13, height * 0.08, "#e99b2d");
+      rect(headX + (right ? width * 0.22 : width * 0.08), top + height * 0.25, unit, unit, "#202027");
+      rect(left + width * 0.34, top + height * 0.79, unit, height * 0.15, "#e8ac36");
+      rect(left + width * 0.62, top + height * 0.79, unit, height * 0.15, "#e8ac36");
+    }
   }
 
   private drawPlayer(cx: number, cy: number) {

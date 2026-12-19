@@ -77,3 +77,28 @@ test("equipping a replacement armor piece returns the old piece to its inventory
   assert.deepEqual(result.equipped, newHelmet);
   assert.deepEqual(result.returned, oldHelmet);
 });
+
+
+import { ANIMAL_KINDS, getAnimalBody, getAnimalFleeDirection, isAnimalKind } from "../game/animals.ts";
+
+test("the world includes three peaceful animal mob types", () => {
+  assert.deepEqual(ANIMAL_KINDS, ["cow", "sheep", "chicken"]);
+  for (const kind of ANIMAL_KINDS) assert.equal(isAnimalKind(kind), true);
+  assert.equal(isAnimalKind("zombie"), false);
+});
+
+test("animals have sensible sizes for their pixel-art bodies", () => {
+  for (const kind of ANIMAL_KINDS) {
+    const body = getAnimalBody(kind);
+    assert.ok(body.w > 0.4 && body.w < 1.2);
+    assert.ok(body.h > 0.5 && body.h < 1.2);
+  }
+  assert.ok(getAnimalBody("cow").w > getAnimalBody("chicken").w);
+});
+
+test("peaceful animals flee away from a nearby player", () => {
+  assert.equal(getAnimalFleeDirection(2), -1);
+  assert.equal(getAnimalFleeDirection(-2), 1);
+  assert.equal(getAnimalFleeDirection(8), 0);
+  assert.equal(getAnimalFleeDirection(2, 1), 0);
+});
