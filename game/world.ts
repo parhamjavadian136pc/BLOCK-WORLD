@@ -164,6 +164,8 @@ export class World {
     vein(B.COAL_ORE, 420, 3, 80, [5, 12]);
     vein(B.IRON_ORE, 260, 10, 80, [4, 9]);
     vein(B.GOLD_ORE, 90, 30, 90, [3, 6]);
+    // Diamonds are scarce and only appear in the deepest stone layers.
+    vein(B.DIAMOND_ORE, 36, 52, 84, [2, 4]);
 
     // --- trees
     let last = -10;

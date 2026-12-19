@@ -12,7 +12,7 @@ function mk(w: number, h: number) {
 const cl = (v: number) => Math.max(0, Math.min(255, Math.round(v)));
 const col = (c: RGB, k = 1) => `rgb(${cl(c[0] * k)},${cl(c[1] * k)},${cl(c[2] * k)})`;
 
-export const atlas = mk(TILE * 16, TILE);
+export const atlas = mk(TILE * 17, TILE);
 export const blockColor: Record<number, string> = {};
 export const crackFrames: HTMLCanvasElement[] = [];
 const iconCache: Record<number, string> = {};
@@ -110,6 +110,12 @@ function drawTiles() {
   oreSpots(ctx, rng, O(B.IRON_ORE), "#d8a888", "#f2d4bd", "#a8704f");
   stoneBase(ctx, rng, O(B.GOLD_ORE));
   oreSpots(ctx, rng, O(B.GOLD_ORE), "#f4c430", "#fff3a0", "#c28a10");
+  // DIAMOND ORE
+  {
+    const ox = O(B.DIAMOND_ORE);
+    stoneBase(ctx, rng, ox);
+    oreSpots(ctx, rng, ox, "#32d6d2", "#aafffa", "#168b9b");
+  }
   // WOOD (log)
   {
     const ox = O(B.WOOD);
@@ -240,7 +246,7 @@ function drawTiles() {
   }
 
   // average colours for particles
-  for (let id = 1; id <= 15; id++) {
+  for (let id = 1; id <= 16; id++) {
     const d = ctx.getImageData(id * TILE, 0, TILE, TILE).data;
     let r = 0,
       g = 0,
@@ -391,6 +397,34 @@ function drawItemIcon(id: number): HTMLCanvasElement {
       disc(ctx, 8, 9, 5, 4.5, (x, y) => ((x + y) % 3 === 0 ? "#44444c" : "#232328"));
       px(ctx, 6, 7, "#6a6a74");
       px(ctx, 7, 7, "#6a6a74");
+      break;
+    case I.DIAMOND:
+      line(ctx, 8, 2, 13, 7, "#aafffa");
+      line(ctx, 13, 7, 8, 14, "#168b9b");
+      line(ctx, 8, 14, 3, 7, "#168b9b");
+      line(ctx, 3, 7, 8, 2, "#aafffa");
+      line(ctx, 3, 7, 13, 7, "#32d6d2");
+      line(ctx, 5, 7, 8, 12, "#d5ffff");
+      line(ctx, 11, 7, 8, 12, "#168b9b");
+      break;
+    case I.IRON_HELMET:
+      ctx.fillStyle = "#bfc7d2"; ctx.fillRect(3, 4, 10, 7);
+      ctx.fillStyle = "#eef3f8"; ctx.fillRect(4, 3, 8, 3);
+      ctx.fillStyle = "#737d8c"; ctx.fillRect(3, 10, 10, 2);
+      break;
+    case I.IRON_CHESTPLATE:
+      ctx.fillStyle = "#aeb8c6"; ctx.fillRect(3, 3, 10, 11);
+      ctx.fillStyle = "#edf2f7"; ctx.fillRect(5, 4, 6, 7);
+      ctx.fillStyle = "#657080"; ctx.fillRect(3, 12, 10, 2);
+      break;
+    case I.IRON_LEGGINGS:
+      ctx.fillStyle = "#b8c2d0"; ctx.fillRect(3, 2, 10, 5);
+      ctx.fillRect(4, 7, 3, 7); ctx.fillRect(9, 7, 3, 7);
+      ctx.fillStyle = "#687486"; ctx.fillRect(4, 12, 3, 2); ctx.fillRect(9, 12, 3, 2);
+      break;
+    case I.IRON_BOOTS:
+      ctx.fillStyle = "#b9c3d1"; ctx.fillRect(2, 6, 5, 7); ctx.fillRect(9, 6, 5, 7);
+      ctx.fillStyle = "#687486"; ctx.fillRect(2, 12, 5, 2); ctx.fillRect(9, 12, 5, 2);
       break;
     case I.IRON:
     case I.GOLD: {
