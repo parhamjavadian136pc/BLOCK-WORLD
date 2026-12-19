@@ -58,6 +58,13 @@ export function Hud({
   onPause: () => void;
 }) {
   const [showName, setShowName] = useState(false);
+  const [compactLayout, setCompactLayout] = useState(false);
+  useEffect(() => {
+    const updateLayout = () => setCompactLayout(window.innerWidth <= 900);
+    updateLayout();
+    window.addEventListener("resize", updateLayout);
+    return () => window.removeEventListener("resize", updateLayout);
+  }, []);
   const selItem = snap.inv[snap.sel];
   useEffect(() => {
     setShowName(true);
@@ -150,9 +157,9 @@ export function Hud({
             <Bubble key={i} />
           ))}
         </div>
-        <div className="hotbar pointer-events-auto flex gap-1 p-1">
+        <div className={"hotbar pointer-events-auto flex gap-1 p-1" + (compactLayout ? " mobile-hotbar" : "")}>
           {snap.inv.slice(0, 9).map((s, i) => (
-            <Slot key={i} slot={s} selected={i === snap.sel} index={i} onClick={() => onSelectSlot(i)} />
+            <Slot key={i} slot={s} selected={i === snap.sel} index={i} size={compactLayout ? 32 : 48} onClick={() => onSelectSlot(i)} />
           ))}
         </div>
       </div>
