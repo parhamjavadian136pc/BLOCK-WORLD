@@ -1,5 +1,5 @@
 import { B, BLOCKS, COST, H, I, INV_SIZE, ITEMS, RECIPES, SOLID, TILE, W, WATER_LEVEL, dropFor, type ArmorSlot } from "./data";
-import { canMineTier, getArmoredDamage, getSwimJumpVelocity, isDiamondOre } from "./mechanics";
+import { canMineTier, getArmoredDamage, getSwimJumpVelocity, isDiamondOre, swapEquippedItem } from "./mechanics";
 import { isValidAdminCode } from "./admin";
 import { World } from "./world";
 import { atlas, blockColor, crackFrames, getIconCanvas, initSprites } from "./sprites";
@@ -553,8 +553,9 @@ export class Game {
     if (!item) return false;
     const slot = ITEMS[item.id]?.armorSlot;
     if (!slot) return false;
-    this.armor[slot] = item;
-    this.inv[index] = null;
+    const swap = swapEquippedItem(this.armor[slot], item);
+    this.armor[slot] = swap.equipped;
+    this.inv[index] = swap.returned;
     sfx.click();
     this.save();
     return true;

@@ -16,3 +16,7 @@ export function canMineTier(requiredTier: number, heldTier: number): boolean {
 export function isDiamondOre(blockId: number, diamondOreId: number): boolean {
   return blockId === diamondOreId;
 }
+
+export function swapEquippedItem<T>(equipped: T | null, incoming: T): { equipped: T; returned: T | null } {
+  return { equipped: incoming, returned: equipped };
+}

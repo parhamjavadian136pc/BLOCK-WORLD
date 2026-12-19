@@ -67,3 +67,13 @@ test("new world generation includes rare diamond ore deep underground", () => {
   assert.ok(positions.length > 0, "expected the seeded world to contain diamond ore");
   assert.ok(positions.every(({ x, y }) => y > world.surf[x] + 45), "diamonds should be deep underground");
 });
+
+
+test("equipping a replacement armor piece returns the old piece to its inventory slot", async () => {
+  const { swapEquippedItem } = await import("../game/mechanics.ts");
+  const oldHelmet = { id: I.IRON_HELMET, n: 1 };
+  const newHelmet = { id: I.IRON_HELMET + 10, n: 1 };
+  const result = swapEquippedItem(oldHelmet, newHelmet);
+  assert.deepEqual(result.equipped, newHelmet);
+  assert.deepEqual(result.returned, oldHelmet);
+});
