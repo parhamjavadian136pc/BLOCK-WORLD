@@ -1,4 +1,6 @@
-import { B, BLOCKS, COST, H, I, INV_SIZE, ITEMS, RECIPES, SOLID, TILE, W, WATER_LEVEL, dropFor } from "./data";
+import { B, BLOCKS, COST, H, I, INV_SIZE, ITEMS, RECIPES, SOLID, TILE, W, WATER_LEVEL, dropFor, type ArmorSlot } from "./data";
+import { getArmoredDamage, getSwimJumpVelocity } from "./mechanics";
+import { isValidAdminCode } from "./admin";
 import { World } from "./world";
 import { atlas, blockColor, crackFrames, getIconCanvas, initSprites } from "./sprites";
 import { sfx } from "./audio";
@@ -15,7 +17,7 @@ export interface Settings {
   zoom: "far" | "normal" | "close";
   shake: boolean;
 }
-export type Mode = "menu" | "play" | "paused" | "inventory" | "dead";
+export type Mode = "menu" | "play" | "paused" | "inventory" | "dead" | "won";
 
 export interface Snapshot {
   mode: Mode;
@@ -35,6 +37,9 @@ export interface Snapshot {
   daylight: number;
   hurt: number;
   stats: { mined: number; kills: number; placed: number; crafted: number };
+  armor: Record<ArmorSlot, Slot | null>;
+  isAdmin: boolean;
+  isWon: boolean;
   hasSave: boolean;
   seed: string;
 }
@@ -166,6 +171,8 @@ export class Game {
   orange = 0;
   t = 0;
   stats = { mined: 0, kills: 0, placed: 0, crafted: 0 };
+  armor: Record<ArmorSlot, Slot | null> = { head: null, chest: null, legs: null, feet: null };
+  isAdmin = false;
   cam = { x: W / 2, y: 40 };
   camPx = 0;
   camPy = 0;
@@ -260,8 +267,8 @@ export class Game {
     this.canvas.height = Math.max(240, Math.floor(ch * dpr));
     this.w = this.canvas.width;
     this.h = this.canvas.height;
-    const div = this.settings.zoom === "far" ? 520 : this.settings.zoom === "close" ? 330 : 420;
-    this.zoom = Math.max(2, Math.round(Math.min(this.h / div, this.w / (div * 1.3))));
+    const div = this.settings.zoom === "far" ? 620 : this.settings.zoom === "close" ? 320 : 450;
+    this.zoom = Math.max(1.35, Math.min(5.5, Math.min(this.h / div, this.w / (div * 1.3))));
     this.ts = TILE * this.zoom;
     this.ctx.imageSmoothingEnabled = false;
   };
@@ -395,6 +402,8 @@ export class Game {
     this.time = 0.12;
     this.day = 1;
     this.stats = { mined: 0, kills: 0, placed: 0, crafted: 0 };
+    this.armor = { head: null, chest: null, legs: null, feet: null };
+    this.isAdmin = false;
     this.seen.clear();
     this.clearEntities();
     this.resetPlayer();
@@ -428,13 +437,15 @@ export class Game {
       this.time = s.time ?? 0.2;
       this.day = s.day ?? 1;
       this.stats = s.stats ?? this.stats;
+      this.armor = { head: null, chest: null, legs: null, feet: null, ...(s.armor ?? {}) };
+      this.isAdmin = Boolean(s.isAdmin);
       this.seen = new Set(s.seen ?? []);
       for (let x = 0; x < W; x++)
         for (let y = 0; y < H; y++) if (world.tiles[y * W + x] === B.WATER) world.waterActive.add(y * W + x);
       this.cam.x = p.x;
       this.cam.y = p.y;
-      this.mode = "play";
-      this.toast("Welcome back!");
+      this.mode = s.isWon ? "won" : "play";
+      this.toast(s.isWon ? "Diamond found. Adventure complete!" : "Welcome back!");
       return true;
     } catch {
       return false;
@@ -458,6 +469,9 @@ export class Game {
         time: this.time,
         day: this.day,
         stats: this.stats,
+        armor: this.armor,
+        isAdmin: this.isAdmin,
+        isWon: this.mode === "won",
         seen: Array.from(this.seen),
       };
       localStorage.setItem(SAVE_KEY, JSON.stringify(data));
@@ -534,6 +548,42 @@ export class Game {
   }
 
   // ------------------------------------------------------------ inventory
+  equipArmorFromInventory(index: number): boolean {
+    const item = this.inv[index];
+    if (!item) return false;
+    const slot = ITEMS[item.id]?.armorSlot;
+    if (!slot) return false;
+    this.armor[slot] = item;
+    this.inv[index] = null;
+    sfx.click();
+    this.save();
+    return true;
+  }
+
+  unequipArmor(slot: ArmorSlot): boolean {
+    const item = this.armor[slot];
+    if (!item) return false;
+    const left = this.addItem(item.id, item.n);
+    if (left > 0) this.spawnDrop(this.player.x + 0.3, this.player.y + 0.5, item.id, left, 0.2);
+    this.armor[slot] = null;
+    sfx.click();
+    this.save();
+    return true;
+  }
+
+  activateAdmin(code: string): boolean {
+    if (!isValidAdminCode(code)) {
+      this.toast("Invalid admin code.");
+      return false;
+    }
+    this.isAdmin = true;
+    this.player.health = 20;
+    this.player.hunger = 20;
+    this.toast("ADMIN MODE ENABLED · No damage · Free building");
+    this.save();
+    return true;
+  }
+
   addItem(id: number, n: number): number {
     const max = ITEMS[id].stack;
     for (let i = 0; i < INV_SIZE && n > 0; i++) {
@@ -685,6 +735,9 @@ export class Game {
       daylight: this.daylight,
       hurt: this.hurtFlash,
       stats: { ...this.stats },
+      armor: { ...this.armor },
+      isAdmin: this.isAdmin,
+      isWon: this.mode === "won",
       hasSave: this.hasSave(),
       seed: this.world.seedText,
     };
@@ -711,8 +764,8 @@ export class Game {
   };
 
   private update(dt: number) {
-    if (this.mode === "paused" || this.mode === "dead") {
-      if (this.mode === "dead") this.updateParticles(dt);
+    if (this.mode === "paused" || this.mode === "dead" || this.mode === "won") {
+      if (this.mode === "dead" || this.mode === "won") this.updateParticles(dt);
       return;
     }
     this.t += dt;
@@ -836,17 +889,18 @@ export class Game {
     if (dir !== 0) p.facing = dir > 0 ? 1 : -1;
     p.moving = dir !== 0;
 
-    if (jump) {
-      if (p.inWater) p.vy = Math.max(p.vy - 34 * dt, -4.2);
-      else if (p.onGround) {
-        p.vy = -11.2;
-        p.onGround = false;
-        sfx.jump();
-        this.burst(p.x + p.w / 2, p.y + p.h, this.groundColor(p), 4, 2, 2, 0.35, 8);
-      }
+    const swimming = p.inWater || p.headWater;
+    if (jump && swimming) {
+      p.vy = getSwimJumpVelocity(p.vy, dt, true, true);
+      p.onGround = false;
+    } else if (jump && p.onGround) {
+      p.vy = -11.2;
+      p.onGround = false;
+      sfx.jump();
+      this.burst(p.x + p.w / 2, p.y + p.h, this.groundColor(p), 4, 2, 2, 0.35, 8);
     }
-    p.vy += (p.inWater ? 11 : 40) * dt;
-    p.vy = Math.min(p.vy, p.inWater ? 3.5 : 30);
+    p.vy += (swimming ? 8 : 40) * dt;
+    p.vy = Math.min(p.vy, swimming ? 2.5 : 30);
 
     this.move(p, dt);
 
@@ -904,11 +958,13 @@ export class Game {
 
     // hunger & regeneration
     const mining = this.mining !== null;
-    p.hungerAcc += dt * (0.02 + (run && p.moving ? 0.05 : 0) + (mining ? 0.012 : 0));
-    if (p.hungerAcc >= 1) {
-      p.hungerAcc -= 1;
-      p.hunger = Math.max(0, p.hunger - 1);
-      if (p.hunger === 6) this.hint("hungry", "You're getting hungry! Eat apples (from leaves) or raw meat.");
+    if (!this.isAdmin) {
+      p.hungerAcc += dt * (0.02 + (run && p.moving ? 0.05 : 0) + (mining ? 0.012 : 0));
+      if (p.hungerAcc >= 1) {
+        p.hungerAcc -= 1;
+        p.hunger = Math.max(0, p.hunger - 1);
+        if (p.hunger === 6) this.hint("hungry", "You're getting hungry! Eat apples (from leaves) or raw meat.");
+      }
     }
     if (p.hunger >= 16 && p.health < 20) {
       p.regenT += dt;
@@ -917,7 +973,7 @@ export class Game {
         p.health = Math.min(20, p.health + 1);
         p.hungerAcc += 0.25;
       }
-    } else if (p.hunger <= 0) {
+    } else if (p.hunger <= 0 && !this.isAdmin) {
       p.starveT += dt;
       if (p.starveT > 4) {
         p.starveT = 0;
@@ -935,7 +991,9 @@ export class Game {
 
   hurtPlayer(dmg: number, kx: number, ky: number, silent = false) {
     const p = this.player;
-    if (this.mode === "dead" || dmg <= 0) return;
+    if (this.isAdmin || this.mode === "dead" || this.mode === "won" || dmg <= 0) return;
+    const defense = Object.values(this.armor).reduce((sum, item) => sum + (item ? ITEMS[item.id]?.defense ?? 0 : 0), 0);
+    dmg = getArmoredDamage(dmg, defense);
     if (!silent && p.invuln > 0) return;
     p.health -= dmg;
     p.invuln = silent ? p.invuln : 0.7;
@@ -1032,8 +1090,10 @@ export class Game {
         if (p.eatCd <= 0 && (p.hunger < 20 || (it.heal && p.health < 20))) {
           p.hunger = Math.min(20, p.hunger + it.food);
           if (it.heal) p.health = Math.min(20, p.health + it.heal);
-          slot!.n--;
-          if (slot!.n <= 0) this.inv[this.sel] = null;
+          if (!this.isAdmin) {
+            slot!.n--;
+            if (slot!.n <= 0) this.inv[this.sel] = null;
+          }
           p.eatCd = 0.6;
           p.placeCd = 0.6;
           p.swing = 1;
@@ -1045,8 +1105,10 @@ export class Game {
         }
       } else if (it?.block !== undefined && this.target.ok) {
         if (this.tryPlace(tx, ty, it.block)) {
-          slot!.n--;
-          if (slot!.n <= 0) this.inv[this.sel] = null;
+          if (!this.isAdmin) {
+            slot!.n--;
+            if (slot!.n <= 0) this.inv[this.sel] = null;
+          }
           p.placeCd = 0.17;
           p.swing = 0.8;
           this.stats.placed++;
@@ -1095,6 +1157,13 @@ export class Game {
     if (drop) {
       const d = dropFor(id, Math.random);
       if (d) this.spawnDrop(tx + 0.5, ty + 0.5, d.id, d.n, 0);
+    }
+    if (id === B.DIAMOND_ORE) {
+      this.mode = "won";
+      this.mouse.left = this.mouse.right = false;
+      this.mining = null;
+      this.toast("DIAMOND FOUND! This adventure is complete.");
+      this.save();
     }
     if (id === B.WOOD) this.hint("wood", "Great! Press E, then craft Wooden Planks and Sticks.");
     if (id === B.STONE) this.hint("stone", "Stone! Craft a Stone Pickaxe to dig for iron. Coal + stick = torches.");
@@ -1727,6 +1796,7 @@ export class Game {
       shoe: "#2a2a3a",
       eye: "#2a3a6a",
       held: this.held?.id,
+      armor: this.armor,
     });
     this.ctx.globalAlpha = 1;
   }
@@ -1735,7 +1805,7 @@ export class Game {
     sx: number,
     sy: number,
     u: number,
-    o: { face: number; walk: number; armF: number; armB: number; skin: string; hair: string; shirt: string; pants: string; shoe: string; eye: string; held?: number }
+    o: { face: number; walk: number; armF: number; armB: number; skin: string; hair: string; shirt: string; pants: string; shoe: string; eye: string; held?: number; armor?: Record<ArmorSlot, Slot | null> }
   ) {
     const c = this.ctx;
     c.save();
@@ -1764,6 +1834,23 @@ export class Game {
     c.fillRect(-3 * u, 8 * u, 6 * u, 1 * u);
     // front leg
     limb(0, 19, 3, 10, ls, o.pants, o.shoe, 2);
+    // Armor overlays are drawn in the same pixel-art style as the base outfit.
+    const iron = "#bfc9d7";
+    const ironLight = "#eef3fa";
+    const ironDark = "#667386";
+    if (o.armor?.chest) {
+      c.fillStyle = ironDark; c.fillRect(-3.5 * u, 8 * u, 7 * u, 11 * u);
+      c.fillStyle = iron; c.fillRect(-3 * u, 8 * u, 6 * u, 9 * u);
+      c.fillStyle = ironLight; c.fillRect(-2 * u, 9 * u, 2 * u, 6 * u);
+    }
+    if (o.armor?.legs) {
+      c.fillStyle = iron; c.fillRect(-3.4 * u, 19 * u, 6.8 * u, 6 * u);
+      c.fillStyle = ironDark; c.fillRect(-3.4 * u, 24 * u, 2.8 * u, 2 * u); c.fillRect(0.6 * u, 24 * u, 2.8 * u, 2 * u);
+    }
+    if (o.armor?.feet) {
+      c.fillStyle = ironDark; c.fillRect(-3.4 * u, 27 * u, 3.2 * u, 2.5 * u); c.fillRect(0.2 * u, 27 * u, 3.2 * u, 2.5 * u);
+      c.fillStyle = ironLight; c.fillRect(-3 * u, 27 * u, 2.2 * u, 1 * u); c.fillRect(0.6 * u, 27 * u, 2.2 * u, 1 * u);
+    }
     // head
     c.fillStyle = o.skin;
     c.fillRect(-4 * u, 0, 8 * u, 8 * u);
@@ -1776,6 +1863,11 @@ export class Game {
     c.fillRect(2.5 * u, 3.5 * u, 1.2 * u, 2 * u);
     c.fillStyle = this.shade(o.skin, 0.75);
     c.fillRect(1.5 * u, 6.3 * u, 2.5 * u, 0.8 * u);
+    if (o.armor?.head) {
+      c.fillStyle = ironDark; c.fillRect(-4.5 * u, -0.5 * u, 9 * u, 4.5 * u);
+      c.fillStyle = iron; c.fillRect(-4 * u, -0.5 * u, 8 * u, 3 * u);
+      c.fillStyle = ironLight; c.fillRect(-2 * u, 0, 4 * u, 1 * u);
+    }
     // front arm
     limb(0, 9.5, 3, 10, o.armF, o.shirt, o.skin, 3);
     if (o.held !== undefined) {
