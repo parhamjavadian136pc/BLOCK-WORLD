@@ -2,14 +2,7 @@ import { useEffect, useState, type MouseEvent } from "react";
 import { ITEMS } from "../game/data";
 import type { Settings, Snapshot } from "../game/engine";
 import { Bubble, Drumstick, Heart, ItemIcon } from "./Pixel";
-
-const QUESTS = [
-  { title: "First Miner", objective: "Mine 10 blocks", stat: "mined", goal: 10 },
-  { title: "Builder", objective: "Place 8 blocks", stat: "placed", goal: 8 },
-  { title: "Craftsman", objective: "Craft 3 items", stat: "crafted", goal: 3 },
-  { title: "Monster Hunter", objective: "Defeat 3 monsters", stat: "kills", goal: 3 },
-  { title: "Master Miner", objective: "Mine 30 blocks in total", stat: "mined", goal: 30 },
-] as const;
+import { getQuestProgress, QUESTS } from "../game/quests";
 
 export function Slot({
   slot,
@@ -87,10 +80,7 @@ export function Hud({
   const night = snap.daylight < 0.4;
   const isDusk = snap.daylight >= 0.4 && snap.daylight < 0.85;
 
-  const questIndex = QUESTS.findIndex((q) => snap.stats[q.stat] < q.goal);
-  const quest = questIndex >= 0 ? QUESTS[questIndex] : null;
-  const questProgress = quest ? Math.min(snap.stats[quest.stat], quest.goal) : 0;
-  const questPercent = quest ? (questProgress / quest.goal) * 100 : 100;
+  const { index: questIndex, quest, progress: questProgress, percent: questPercent } = getQuestProgress(snap.stats);
 
   return (
     <div className="pointer-events-none fixed inset-0 select-none">

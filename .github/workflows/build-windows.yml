@@ -38,6 +38,9 @@ jobs:
       - name: Typecheck TypeScript
         run: npm run typecheck
 
+      - name: Run gameplay logic tests
+        run: npm test
+
       - name: Build Windows installer
         run: npm run dist:win
 

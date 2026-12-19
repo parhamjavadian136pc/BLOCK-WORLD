@@ -14,7 +14,8 @@
     "mobile:android": "cap open android",
     "mobile:add-android": "cap add android",
     "make:win-icon": "python scripts/make_windows_icon.py",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test": "node --experimental-strip-types --test"
   },
   "dependencies": {
     "clsx": "2.1.1",
