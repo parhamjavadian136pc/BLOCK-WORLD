@@ -157,7 +157,7 @@ export function Hud({
             <Bubble key={i} />
           ))}
         </div>
-        <div className={"hotbar pointer-events-auto flex gap-1 p-1" + (compactLayout ? " mobile-hotbar" : "")}>
+        <div className={"hotbar pointer-events-auto flex gap-1 p-1" + (compactLayout ? " mobile-hotbar" : "")} style={compactLayout ? { transform: "translateX(-35px)" } : undefined}>
           {snap.inv.slice(0, 9).map((s, i) => (
             <Slot key={i} slot={s} selected={i === snap.sel} index={i} size={compactLayout ? 32 : 48} onClick={() => onSelectSlot(i)} />
           ))}
