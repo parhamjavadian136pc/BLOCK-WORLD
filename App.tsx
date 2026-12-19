@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Poin
 import { DEFAULT_SETTINGS, Game, type Settings, type Snapshot } from "./game/engine";
 import { Hud } from "./ui/Hud";
 import { Inventory } from "./ui/Inventory";
-import { ConfirmReset, GameOver, MainMenu, PauseMenu, SettingsPanel } from "./ui/Menus";
+import { AdminCodePanel, ConfirmReset, GameOver, MainMenu, PauseMenu, SettingsPanel, Victory } from "./ui/Menus";
 
 export default function App() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
@@ -10,9 +10,10 @@ export default function App() {
   const [snap, setSnap] = useState<Snapshot | null>(null);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const [showSettings, setShowSettings] = useState(false);
+  const [showAdmin, setShowAdmin] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
-  const uiRef = useRef({ showSettings: false, confirmReset: false });
-  uiRef.current = { showSettings, confirmReset };
+  const uiRef = useRef({ showSettings: false, showAdmin: false, confirmReset: false });
+  uiRef.current = { showSettings, showAdmin, confirmReset };
 
   useEffect(() => {
     const game = new Game(canvasRef.current!);
@@ -28,6 +29,7 @@ export default function App() {
       if (e.code === "Escape") {
         e.preventDefault();
         if (ui.confirmReset) setConfirmReset(false);
+        else if (ui.showAdmin) setShowAdmin(false);
         else if (ui.showSettings) setShowSettings(false);
         else if (game.mode === "play") game.pause();
         else if (game.mode === "paused") game.resume();
@@ -53,6 +55,12 @@ export default function App() {
   const changeSettings = (s: Settings) => {
     setSettings(s);
     game?.applySettings(s);
+  };
+  const changeZoom = (direction: "in" | "out") => {
+    const levels = ["far", "normal", "close"] as const;
+    const current = levels.indexOf(settings.zoom);
+    const next = Math.max(0, Math.min(levels.length - 1, current + (direction === "in" ? 1 : -1)));
+    changeSettings({ ...settings, zoom: levels[next] });
   };
   const doReset = () => {
     game?.resetWorld();
@@ -144,6 +152,8 @@ export default function App() {
               onSelectSlot={selectHotbarSlot}
               onOpenInventory={openInventory}
               onPause={pauseGame}
+              onOpenAdmin={() => setShowAdmin(true)}
+              onZoomChange={changeZoom}
             />
           )}
 
@@ -180,6 +190,14 @@ export default function App() {
             />
           )}
 
+          {mode === "won" && (
+            <Victory
+              snap={snap}
+              onNewWorld={() => { game.newGame(); refresh(); }}
+              onQuit={() => { game.quitToMenu(); refresh(); }}
+            />
+          )}
+
           {mode === "dead" && (
             <GameOver
               snap={snap}
@@ -195,6 +213,7 @@ export default function App() {
           )}
 
           {showSettings && <SettingsPanel settings={settings} onChange={changeSettings} onClose={() => setShowSettings(false)} onReset={() => setConfirmReset(true)} />}
+          {showAdmin && <AdminCodePanel isAdmin={snap.isAdmin} onUnlock={(code) => { const ok = game.activateAdmin(code); if (ok) { setShowAdmin(false); refresh(); } return ok; }} onClose={() => setShowAdmin(false)} />}
           {confirmReset && <ConfirmReset onYes={doReset} onNo={() => setConfirmReset(false)} />}
         </>
       )}

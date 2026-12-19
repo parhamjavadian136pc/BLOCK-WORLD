@@ -85,7 +85,7 @@ export function MainMenu({
         </span>
       </h1>
       <p className="menu-subtitle mb-6 text-center text-sm font-bold tracking-[0.3em] text-sky-100" style={{ textShadow: "2px 2px 0 #000" }}>
-        MINE · CRAFT · SURVIVE
+        MINE · CRAFT · SURVIVE · VERSION 2
       </p>
       {!help ? (
         <div className="menu-buttons flex w-72 flex-col gap-3">
@@ -217,6 +217,57 @@ export function ConfirmReset({ onYes, onNo }: { onYes: () => void; onNo: () => v
           Yes, delete everything
         </Btn>
         <Btn onClick={onNo}>Cancel</Btn>
+      </div>
+    </div>
+  );
+}
+
+export function AdminCodePanel({ isAdmin, onUnlock, onClose }: { isAdmin: boolean; onUnlock: (code: string) => boolean; onClose: () => void }) {
+  const [code, setCode] = useState("");
+  const [error, setError] = useState("");
+  return (
+    <div className="absolute inset-0 z-[70] flex items-center justify-center bg-black/75 p-4">
+      <div className="panel flex w-[min(92vw,380px)] flex-col gap-3 p-5">
+        <h2 className="panel-title text-center text-xl">Admin Console</h2>
+        {isAdmin ? (
+          <div className="rounded border border-emerald-400/40 bg-emerald-950/40 p-3 text-center text-sm text-emerald-200">
+            ADMIN MODE فعال است؛ آسیب نمی‌بینی، گرسنه نمی‌شوی و بلوک‌ها تمام نمی‌شوند.
+          </div>
+        ) : (
+          <>
+            <p className="text-xs leading-5 text-slate-300">کد دسترسی را وارد کن تا حالت ادمین در این دنیای تک‌نفره فعال شود.</p>
+            <input
+              className="seed-input w-full"
+              type="password"
+              autoComplete="off"
+              placeholder="Admin access code"
+              value={code}
+              onChange={(e) => { setCode(e.target.value); setError(""); }}
+            />
+            {error && <p className="text-xs text-red-300">{error}</p>}
+            <Btn variant="green" onClick={() => { if (!onUnlock(code)) setError("کد اشتباه است. دوباره امتحان کن."); }}>فعال‌کردن ادمین</Btn>
+            <p className="text-[10px] leading-4 text-slate-400">این قفل برای بازی آفلاین است و امنیت سرور آنلاین محسوب نمی‌شود.</p>
+          </>
+        )}
+        <Btn onClick={onClose}>بستن</Btn>
+      </div>
+    </div>
+  );
+}
+
+export function Victory({ snap, onNewWorld, onQuit }: { snap: Snapshot; onNewWorld: () => void; onQuit: () => void }) {
+  return (
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-cyan-950/80 p-4">
+      <div className="panel flex w-[min(92vw,440px)] flex-col items-center gap-4 p-6 text-center">
+        <div className="text-5xl" aria-hidden="true">💎</div>
+        <h1 className="title text-center" style={{ fontSize: "clamp(2rem,7vw,3.3rem)", color: "#8df5f0" }}>DIAMOND FOUND!</h1>
+        <h2 className="panel-title text-xl">ماجراجویی تمام شد!</h2>
+        <p className="text-sm leading-6 text-slate-100">الماس را پیدا کردی و از معدن بیرون آوردی. این پایان بازی BLOCK WORLD – نسخه دوم است. آفرین، قهرمان!</p>
+        <div className="flex w-full flex-col gap-2">
+          <Btn variant="green" onClick={onNewWorld}>شروع دنیای جدید</Btn>
+          <Btn onClick={onQuit}>بازگشت به منوی اصلی</Btn>
+        </div>
+        <div className="text-xs text-slate-400">روز {snap.day} · بلوک‌های استخراج‌شده: {snap.stats.mined}</div>
       </div>
     </div>
   );

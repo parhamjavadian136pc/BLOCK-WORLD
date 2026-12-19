@@ -1,5 +1,5 @@
 import { useEffect, useState, type MouseEvent } from "react";
-import { INV_SIZE, ITEMS, RECIPES } from "../game/data";
+import { INV_SIZE, ITEMS, RECIPES, type ArmorSlot } from "../game/data";
 import type { Game, Snapshot } from "../game/engine";
 import { ItemIcon } from "./Pixel";
 import { Slot } from "./Hud";
@@ -31,7 +31,9 @@ export function Inventory({
   });
 
   const click = (i: number, e: MouseEvent, right: boolean) => {
-    if (e.shiftKey && !right) game.quickMove(i);
+    const item = snap.inv[i];
+    if (!right && !e.shiftKey && item && ITEMS[item.id]?.armorSlot) game.equipArmorFromInventory(i);
+    else if (e.shiftKey && !right) game.quickMove(i);
     else game.clickSlot(i, right);
     refresh();
   };
@@ -52,6 +54,19 @@ export function Inventory({
             >
               بستن ✕
             </button>
+          </div>
+
+          <div className="mb-3 rounded border border-white/15 bg-black/20 p-2">
+            <div className="mb-2 text-xs font-bold tracking-wider text-amber-200">ARMOR · زره</div>
+            <div className="flex flex-wrap gap-2">
+              {([["head", "کلاه"], ["chest", "سینه"], ["legs", "پا"], ["feet", "کفش"]] as [ArmorSlot, string][]).map(([slot, label]) => (
+                <div key={slot} className="flex flex-col items-center gap-1">
+                  <span className="text-[10px] text-slate-300">{label}</span>
+                  <Slot size={slotSize} slot={snap.armor[slot]} onClick={() => { game.unequipArmor(slot); refresh(); }} />
+                </div>
+              ))}
+            </div>
+            <p className="mt-1 text-[10px] text-slate-400">برای پوشیدن زره، روی آیتم زره در کوله‌پشتی بزن؛ برای درآوردن، روی خانهٔ زره بزن.</p>
           </div>
 
           <div className="grid grid-cols-9 gap-1">
@@ -91,14 +106,15 @@ export function Inventory({
                 <div className="text-slate-300">{ITEMS[hovered.id].desc}</div>
               </>
             ) : (
-              <div className="text-slate-300">برای برداشتن یا گذاشتن آیتم، روی خانه بزن. برای انتقال سریع در کامپیوتر Shift را نگه دار.</div>
+              <div className="text-slate-300">برای جابه‌جایی آیتم‌ها روی خانه‌ها بزن. آیتم زره را لمس کن تا بپوشی؛ برای انتقال سریع در کامپیوتر Shift را نگه دار.</div>
             )}
           </div>
         </div>
 
         <div className="w-full min-w-0 lg:w-[300px] lg:shrink-0">
-          <h2 className="panel-title mb-2">Crafting</h2>
-          <div className="craft-list flex max-h-[28dvh] flex-col gap-1 overflow-y-auto pr-1 lg:max-h-[420px]">
+          <h2 className="panel-title mb-2">Crafting Table · میز ساخت ۳×۳</h2>
+          <p className="mb-2 text-[10px] text-slate-300">چیدمان مواد را مثل جدول ساخت ماینکرفت ببین و روی دستور روشن بزن.</p>
+          <div className="craft-list flex max-h-[36dvh] flex-col gap-2 overflow-y-auto pr-1 lg:max-h-[500px]">
             {RECIPES.map((r, i) => {
               const ok = r.ins.every(([id, n]) => (counts[id] || 0) >= n);
               return (
@@ -106,20 +122,25 @@ export function Inventory({
                   key={i}
                   disabled={!ok}
                   className={"recipe " + (ok ? "recipe-ok" : "recipe-no")}
-                  style={{ minHeight: 48, touchAction: "manipulation" }}
-                  onClick={() => {
-                    game.craft(i);
-                    refresh();
-                  }}
+                  style={{ minHeight: 82, width: "100%", touchAction: "manipulation", padding: 6 }}
+                  onClick={() => { game.craft(i); refresh(); }}
                   title={ITEMS[r.out].desc}
                 >
-                  <div className="slot-mini">
+                  <div className="grid shrink-0 grid-cols-3 gap-[2px] rounded bg-black/70 p-[3px]" style={{ width: 66, height: 66 }}>
+                    {r.pattern.map((id, cell) => (
+                      <div key={cell} className="flex items-center justify-center rounded-sm border border-white/10 bg-[#55596a]" style={{ width: 19, height: 19 }}>
+                        {id !== null && <ItemIcon id={id} size={17} />}
+                      </div>
+                    ))}
+                  </div>
+                  <span className="shrink-0 text-lg font-black text-amber-200">➜</span>
+                  <div className="slot-mini shrink-0">
                     <ItemIcon id={r.out} size={32} />
                     {r.n > 1 && <span className="slot-count">{r.n}</span>}
                   </div>
-                  <div className="flex-1 text-left">
-                    <div className="text-sm font-bold text-white">{ITEMS[r.out].name}</div>
-                    <div className="flex flex-wrap gap-x-2 text-xs">
+                  <div className="min-w-0 flex-1 text-left">
+                    <div className="text-xs font-bold text-white">{ITEMS[r.out].name}</div>
+                    <div className="mt-1 flex flex-col gap-0.5 text-[10px] leading-4">
                       {r.ins.map(([id, n]) => (
                         <span key={id} className={(counts[id] || 0) >= n ? "text-emerald-300" : "text-red-300"}>
                           {n}× {ITEMS[id].name} ({counts[id] || 0})

@@ -50,12 +50,16 @@ export function Hud({
   onSelectSlot,
   onOpenInventory,
   onPause,
+  onOpenAdmin,
+  onZoomChange,
 }: {
   snap: Snapshot;
   settings: Settings;
   onSelectSlot: (index: number) => void;
   onOpenInventory: () => void;
   onPause: () => void;
+  onOpenAdmin: () => void;
+  onZoomChange: (direction: "in" | "out") => void;
 }) {
   const [showName, setShowName] = useState(false);
   const [compactLayout, setCompactLayout] = useState(false);
@@ -98,6 +102,7 @@ export function Hud({
         </div>
         <div className="text-slate-200">{snap.altitude >= 0 ? `Altitude +${snap.altitude}` : `Depth ${-snap.altitude}`}</div>
         {settings.showFps && <div className="text-emerald-300">{snap.fps} FPS</div>}
+        {snap.isAdmin && <div className="mt-1 font-black text-emerald-300">★ ADMIN</div>}
       </div>
       <div className="hud-panel absolute right-3 top-3 w-44 max-w-[42vw] px-3 py-2 text-xs leading-5 text-slate-200">
         <div>Mined: {snap.stats.mined}</div>
@@ -128,9 +133,15 @@ export function Hud({
         </div>
       )}
 
+      <div className="mobile-zoom-controls pointer-events-auto absolute left-3 top-24 flex flex-col gap-1">
+        <button className="mc-btn px-3 py-1 text-lg" style={{ minWidth: 42, minHeight: 38, touchAction: "manipulation" }} onClick={() => onZoomChange("in")} aria-label="Zoom in">＋</button>
+        <button className="mc-btn px-3 py-1 text-lg" style={{ minWidth: 42, minHeight: 38, touchAction: "manipulation" }} onClick={() => onZoomChange("out")} aria-label="Zoom out">−</button>
+      </div>
+
       <div className="pointer-events-auto absolute right-3 top-32 flex gap-2">
         <button className="mc-btn mc-green px-3 py-2 text-xs" style={{ minHeight: 44, touchAction: "manipulation" }} onClick={onOpenInventory}>کوله‌پشتی</button>
         <button className="mc-btn px-3 py-2 text-xs" style={{ minHeight: 44, touchAction: "manipulation" }} onClick={onPause}>مکث</button>
+        <button className="mc-btn px-3 py-2 text-xs" style={{ minHeight: 44, touchAction: "manipulation" }} onClick={onOpenAdmin}>کد</button>
       </div>
 
       {/* bottom bar */}
