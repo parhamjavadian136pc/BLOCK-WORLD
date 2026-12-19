@@ -42,11 +42,12 @@ test("missions unlock in the intended order", () => {
   }
 });
 
-test("clamps progress to the objective maximum", () => {
+test("skips objectives already exceeded and starts the next one cleanly", () => {
   const result = getQuestProgress({ ...emptyStats(), mined: 99 });
-  assert.equal(result.progress, 10);
-  assert.equal(result.percent, 100);
   assert.equal(result.index, 1);
+  assert.equal(result.quest?.title, "Builder");
+  assert.equal(result.progress, 0);
+  assert.equal(result.goal, 8);
 });
 
 test("reports completion after every mission is finished", () => {
