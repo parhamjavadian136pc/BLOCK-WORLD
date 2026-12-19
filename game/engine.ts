@@ -1,5 +1,5 @@
 import { B, BLOCKS, COST, H, I, INV_SIZE, ITEMS, RECIPES, SOLID, TILE, W, WATER_LEVEL, dropFor, type ArmorSlot } from "./data";
-import { getArmoredDamage, getSwimJumpVelocity } from "./mechanics";
+import { canMineTier, getArmoredDamage, getSwimJumpVelocity, isDiamondOre } from "./mechanics";
 import { isValidAdminCode } from "./admin";
 import { World } from "./world";
 import { atlas, blockColor, crackFrames, getIconCanvas, initSprites } from "./sprites";
@@ -1026,7 +1026,7 @@ export class Game {
     if (info.tool !== "pick" || info.tier === 0) return true;
     const it = this.held ? ITEMS[this.held.id] : null;
     const tier = it?.tool && it.tool.kind === "pick" ? it.tool.tier : 0;
-    return tier >= info.tier;
+    return canMineTier(info.tier, tier);
   }
 
   screenToTile(sx: number, sy: number) {
@@ -1158,7 +1158,7 @@ export class Game {
       const d = dropFor(id, Math.random);
       if (d) this.spawnDrop(tx + 0.5, ty + 0.5, d.id, d.n, 0);
     }
-    if (id === B.DIAMOND_ORE) {
+    if (isDiamondOre(id, B.DIAMOND_ORE)) {
       this.mode = "won";
       this.mouse.left = this.mouse.right = false;
       this.mining = null;

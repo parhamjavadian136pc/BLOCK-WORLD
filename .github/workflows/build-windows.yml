@@ -1,5 +1,5 @@
 name: Build BLOCK WORLD Windows Desktop
-run-name: Build BLOCK WORLD Windows Desktop
+run-name: Build BLOCK WORLD نسخه دوم Windows Desktop
 
 on:
   workflow_dispatch:

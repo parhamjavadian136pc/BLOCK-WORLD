@@ -1,0 +1,69 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { getSwimJumpVelocity, getArmoredDamage, canMineTier, isDiamondOre } from "../game/mechanics.ts";
+import { ADMIN_ACCESS_CODE, isValidAdminCode } from "../game/admin.ts";
+import { B, I, ITEMS, RECIPES } from "../game/data.ts";
+import { World } from "../game/world.ts";
+
+test("holding jump underwater gives a strong upward swim impulse", () => {
+  const next = getSwimJumpVelocity(0, 1 / 60, true, true);
+  assert.ok(next < -0.9);
+  assert.equal(getSwimJumpVelocity(0, 0.1, true, false), 0);
+  assert.equal(getSwimJumpVelocity(0, 0.1, false, true), 0);
+  assert.equal(getSwimJumpVelocity(-10, 1, true, true), -8.5);
+});
+
+test("iron armor reduces incoming damage without making the player invincible", () => {
+  assert.equal(getArmoredDamage(10, 0), 10);
+  assert.equal(getArmoredDamage(10, 4), 7);
+  assert.equal(getArmoredDamage(10, 20), 4);
+  assert.equal(getArmoredDamage(0, 8), 0);
+});
+
+test("diamond ore requires an iron-tier pickaxe", () => {
+  assert.equal(canMineTier(3, 2), false);
+  assert.equal(canMineTier(3, 3), true);
+  assert.equal(canMineTier(3, 4), true);
+});
+
+test("only diamond ore triggers the adventure ending", () => {
+  assert.equal(isDiamondOre(B.DIAMOND_ORE, B.DIAMOND_ORE), true);
+  assert.equal(isDiamondOre(B.GOLD_ORE, B.DIAMOND_ORE), false);
+});
+
+test("the offline admin code is checked exactly after trimming whitespace", () => {
+  assert.ok(isValidAdminCode(ADMIN_ACCESS_CODE));
+  assert.ok(isValidAdminCode("  " + ADMIN_ACCESS_CODE + "  "));
+  assert.equal(isValidAdminCode("wrong-code"), false);
+});
+
+test("all recipes use a complete 3x3 Minecraft-style pattern", () => {
+  assert.ok(RECIPES.length >= 17);
+  for (const recipe of RECIPES) {
+    assert.equal(recipe.pattern.length, 9);
+    const totals = new Map();
+    for (const id of recipe.pattern) if (id !== null) totals.set(id, (totals.get(id) ?? 0) + 1);
+    for (const [id, count] of recipe.ins) assert.equal(totals.get(id) ?? 0, count, ITEMS[recipe.out].name);
+  }
+});
+
+test("iron armor recipes have the correct equipment slots and defense values", () => {
+  assert.equal(ITEMS[I.IRON_HELMET].armorSlot, "head");
+  assert.equal(ITEMS[I.IRON_CHESTPLATE].armorSlot, "chest");
+  assert.equal(ITEMS[I.IRON_LEGGINGS].armorSlot, "legs");
+  assert.equal(ITEMS[I.IRON_BOOTS].armorSlot, "feet");
+  assert.equal(ITEMS[I.IRON_HELMET].defense, 1);
+  assert.equal(ITEMS[I.IRON_CHESTPLATE].defense, 2);
+});
+
+test("new world generation includes rare diamond ore deep underground", () => {
+  const world = new World("block-world-version-two-diamond-test");
+  const positions = [];
+  for (let y = 0; y < 128; y++) {
+    for (let x = 0; x < 512; x++) {
+      if (world.get(x, y) === B.DIAMOND_ORE) positions.push({ x, y });
+    }
+  }
+  assert.ok(positions.length > 0, "expected the seeded world to contain diamond ore");
+  assert.ok(positions.every(({ x, y }) => y > world.surf[x] + 45), "diamonds should be deep underground");
+});

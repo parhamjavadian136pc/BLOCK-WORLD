@@ -42,7 +42,7 @@
   "main": "electron-main.cjs",
   "build": {
     "appId": "com.parham.blockworld",
-    "productName": "BLOCK WORLD",
+    "productName": "BLOCK WORLD نسخه دوم",
     "directories": {
       "output": "release"
     },
@@ -65,7 +65,7 @@
       "allowToChangeInstallationDirectory": true,
       "installerIcon": "assets/block-world.ico",
       "uninstallerIcon": "assets/block-world.ico",
-      "uninstallDisplayName": "BLOCK WORLD"
+      "uninstallDisplayName": "BLOCK WORLD نسخه دوم"
     }
   }
 }

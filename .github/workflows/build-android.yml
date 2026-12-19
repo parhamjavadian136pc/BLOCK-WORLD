@@ -1,5 +1,5 @@
 name: Build BLOCK WORLD Android APK
-run-name: Build BLOCK WORLD Android APK - Mobile Touch Fix
+run-name: Build BLOCK WORLD نسخه دوم Android APK
 
 on:
   workflow_dispatch:
@@ -64,16 +64,11 @@ jobs:
       - name: Sync Android project
         run: npm run mobile:sync
 
-      - name: Apply BLOCK WORLD launcher icon
-        run: |
-          for dir in android/app/src/main/res/mipmap-*; do
-            [ -d "$dir" ] || continue
-            rm -f "$dir/ic_launcher.png" "$dir/ic_launcher.webp" "$dir/ic_launcher.jpg"
-            rm -f "$dir/ic_launcher_round.png" "$dir/ic_launcher_round.webp" "$dir/ic_launcher_round.jpg"
-            rm -f "$dir/ic_launcher.xml" "$dir/ic_launcher_round.xml"
-            cp assets/blockworld-icon.webp "$dir/ic_launcher.webp"
-            cp assets/blockworld-icon.webp "$dir/ic_launcher_round.webp"
-          done
+      - name: Install Android icon generator
+        run: python3 -m pip install --disable-pip-version-check Pillow
+
+      - name: Generate launcher icons from the main BLOCK WORLD artwork
+        run: python3 scripts/make_android_icons.py
 
       - name: Cache Gradle files
         uses: actions/cache@v4

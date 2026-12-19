@@ -170,7 +170,7 @@ export const RECIPES: Recipe[] = [
   { out: I.I_PICK, n: 1, ins: [[I.IRON, 3], [I.STICK, 2]], pattern: [I.IRON, I.IRON, I.IRON, null, I.STICK, null, null, I.STICK, null] },
   { out: I.I_SWORD, n: 1, ins: [[I.IRON, 2], [I.STICK, 1]], pattern: [null, I.IRON, null, null, I.IRON, null, null, I.STICK, null] },
   { out: B.BRICK, n: 4, ins: [[B.STONE, 4]], pattern: [B.STONE, B.STONE, null, B.STONE, B.STONE, null, null, null, null] },
-  { out: I.GOLDEN_APPLE, n: 1, ins: [[I.APPLE, 1], [I.GOLD, 4]], pattern: [I.GOLD, I.GOLD, I.GOLD, I.GOLD, I.APPLE, I.GOLD, I.GOLD, I.GOLD, I.GOLD] },
+  { out: I.GOLDEN_APPLE, n: 1, ins: [[I.APPLE, 1], [I.GOLD, 8]], pattern: [I.GOLD, I.GOLD, I.GOLD, I.GOLD, I.APPLE, I.GOLD, I.GOLD, I.GOLD, I.GOLD] },
   { out: I.IRON_HELMET, n: 1, ins: [[I.IRON, 5]], pattern: [I.IRON, I.IRON, I.IRON, I.IRON, null, I.IRON, null, null, null] },
   { out: I.IRON_CHESTPLATE, n: 1, ins: [[I.IRON, 8]], pattern: [I.IRON, null, I.IRON, I.IRON, I.IRON, I.IRON, I.IRON, I.IRON, I.IRON] },
   { out: I.IRON_LEGGINGS, n: 1, ins: [[I.IRON, 7]], pattern: [I.IRON, I.IRON, I.IRON, I.IRON, null, I.IRON, I.IRON, null, I.IRON] },

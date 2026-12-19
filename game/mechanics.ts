@@ -8,3 +8,11 @@ export function getArmoredDamage(damage: number, defense: number): number {
   const reduction = Math.min(0.6, Math.max(0, defense) * 0.08);
   return Math.max(1, Math.ceil(damage * (1 - reduction)));
 }
+
+export function canMineTier(requiredTier: number, heldTier: number): boolean {
+  return heldTier >= requiredTier;
+}
+
+export function isDiamondOre(blockId: number, diamondOreId: number): boolean {
+  return blockId === diamondOreId;
+}
